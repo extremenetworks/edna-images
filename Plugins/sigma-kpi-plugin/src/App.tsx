@@ -3,7 +3,7 @@ import {
   useActionTrigger,
   useConfig,
   useElementColumns,
-  useElementData,
+  useIncrementalElementData,
   useVariable,
 } from '@sigmacomputing/plugin';
 import { KpiGrid } from './components/KpiGrid';
@@ -24,13 +24,25 @@ interface Bound {
   columns: ColumnInfo;
 }
 
-/** Subscribes to an element + column pair from config. */
+/**
+ * Subscribes to an element + column pair from config. Sigma delivers rows in pages
+ * (25k data points each), so keep requesting more until the source is fully loaded —
+ * otherwise aggregates only cover the first page.
+ */
 function useBound(config: Config, srcKey: string, colKey: string): Bound {
   const srcId = config[srcKey] || '';
   const colId = config[colKey] || '';
-  const data = useElementData(srcId) as ColumnData;
+  const [data, fetchMore, info] = useIncrementalElementData(srcId);
   const columns = useElementColumns(srcId) as ColumnInfo;
-  return { srcId, colId, data, columns };
+  const { rowCount, isComplete, totalRows } = info;
+  useEffect(() => {
+    if (!srcId || rowCount === 0 || isComplete) return;
+    if (totalRows != null && rowCount >= totalRows) return;
+    // Hosts without incremental support never report completion; this effect only
+    // re-runs when rowCount grows, so it stops once a fetch returns no new rows.
+    fetchMore();
+  }, [srcId, rowCount, isComplete, totalRows, fetchMore]);
+  return { srcId, colId, data: data as ColumnData, columns };
 }
 
 const SEGMENT_PALETTE = [
