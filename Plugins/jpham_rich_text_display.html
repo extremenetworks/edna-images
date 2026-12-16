@@ -221,7 +221,8 @@
       }
       panel.push(
         { name: 'displayTitle', type: 'text', label: 'Display Title' },
-        { name: 'showTitle', type: 'checkbox', label: 'Show Title' }
+        { name: 'showTitle', type: 'checkbox', label: 'Show Title' },
+        { name: 'emptyMessage', type: 'text', label: 'Empty Message (default: No comments yet)' }
       );
       client.config.configureEditorPanel(panel);
     }
@@ -238,7 +239,16 @@
     var savedSection = localStorage.getItem(displayStorageKey) || '';
 
     function showPlaceholder(msg) {
-      contentEl.innerHTML = '<div class="placeholder">' + msg + '</div>';
+      // textContent so a custom Empty Message can't inject HTML
+      var div = document.createElement('div');
+      div.className = 'placeholder';
+      div.textContent = msg;
+      contentEl.replaceChildren(div);
+    }
+
+    function emptyMessage() {
+      var m = currentConfig && currentConfig.emptyMessage;
+      return m && String(m).trim() ? String(m).trim() : 'No comments yet';
     }
 
     function normalizeText(text) {
@@ -350,7 +360,7 @@
         if (!config.variableSource) { showPlaceholder('Select the text control element.'); return; }
         unsubData = client.elements.subscribeToElementData(config.variableSource, (data) => {
           var keys = Object.keys(data);
-          if (keys.length === 0) { showPlaceholder('No comments yet'); return; }
+          if (keys.length === 0) { showPlaceholder(emptyMessage()); return; }
           var firstCol = data[keys[0]];
           if (!firstCol || firstCol.length === 0) { showPlaceholder('Control is empty.'); return; }
           renderContent(String(firstCol[0]));
@@ -373,7 +383,7 @@
             for (var i = 0; i < sectionData.length; i++) {
               if (String(sectionData[i]).trim() === selectedSection) { rowIndex = i; break; }
             }
-            if (rowIndex === -1) { showPlaceholder('No comments yet'); return; }
+            if (rowIndex === -1) { showPlaceholder(emptyMessage()); return; }
             renderContent(columnData[rowIndex]);
           }
         };
@@ -382,7 +392,7 @@
           console.log('[Display] Data received, keys:', Object.keys(data));
           lastData = data;
           var columnData = data[config.markdownColumn];
-          if (!columnData || columnData.length === 0) { showPlaceholder('No comments yet'); return; }
+          if (!columnData || columnData.length === 0) { showPlaceholder(emptyMessage()); return; }
 
           // If section column configured, filter by section
           if (config.sectionColumn) {
@@ -407,7 +417,7 @@
                     break;
                   }
                 }
-                if (rowIndex === -1) { showPlaceholder('No comments yet'); return; }
+                if (rowIndex === -1) { showPlaceholder(emptyMessage()); return; }
                 renderContent(columnData[rowIndex]);
               } else {
                 // No config value — show dropdown for manual selection
