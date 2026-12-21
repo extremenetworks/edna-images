@@ -325,6 +325,12 @@
     var outputVars = [null, null, null];
     var onSaveId = null;
     var sectionNames = ['', '', ''];
+    var defaultComments = ['', '', ''];
+
+    // True when HTML has no visible text (e.g. '', '<p><br></p>')
+    function isBlankHtml(html) {
+      return !String(html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+    }
     // Remove any <img> tags (images are not allowed in comments)
     function stripImages(html) { return String(html).replace(/<img\b[^>]*>/gi, ''); }
 
@@ -355,7 +361,14 @@
       setStatus('Saving...', '');
       try {
         for (var i = 0; i < 3; i++) {
-          if (outputVars[i]) sdkSetVariable(outputVars[i], stripImages(quills[i].root.innerHTML));
+          if (outputVars[i]) {
+            // Send empty for sections left blank or still showing only the default instruction text
+            // Read the DOM (not Quill's model, which can lag after innerHTML loads) so a real comment is never sent as empty
+            var html = quills[i].root.innerHTML;
+            var txt = quills[i].root.textContent.trim();
+            var untouched = isBlankHtml(html) || (defaultComments[i] && txt === defaultComments[i].trim());
+            sdkSetVariable(outputVars[i], untouched ? '' : stripImages(html));
+          }
         }
         hasUnsavedChanges = false;
         setStatus('Saved', 'saved');
@@ -393,7 +406,8 @@
       if (!col || !sec) return;
       var fixedSlide = config.sectionValue ? String(config.sectionValue).trim().toLowerCase() : null;
       var sec2 = config.sectionColumn2 ? data[config.sectionColumn2] : null;
-      var defaults = [config.section1Placeholder || '', config.section2Placeholder || '', config.section3Placeholder || ''];
+      defaultComments = [config.section1Placeholder || '', config.section2Placeholder || '', config.section3Placeholder || ''];
+      var defaults = defaultComments;
       for (var i = 0; i < 3; i++) {
         if (!sectionNames[i]) continue;
         var target = sectionNames[i].toLowerCase().trim();
@@ -408,15 +422,17 @@
             // Fallback: if no column 2, match column 1 against section name
             if (String(sec[j]).trim().toLowerCase() !== target) continue;
           }
+          // Latest row wins; an empty latest comment falls back to the default instruction text
           var c = col[j];
-          if (c && c.trim()) quills[i].root.innerHTML = stripImages(legacyIndentToClass(c));
-          else quills[i].setContents([]);
-          found = true;
+          if (!isBlankHtml(c)) { quills[i].root.innerHTML = stripImages(legacyIndentToClass(c)); found = true; }
           break;
         }
         if (!found) {
-          if (defaults[i]) { quills[i].root.innerHTML = '<p style="color:#656d76;">' + defaults[i] + '</p>'; }
-          else { quills[i].setContents([]); }
+          quills[i].setContents([]);
+          if (defaults[i]) {
+            quills[i].setText(defaults[i]);
+            quills[i].formatText(0, defaults[i].length, 'color', '#656d76');
+          }
         }
       }
       hasUnsavedChanges = false;

@@ -260,7 +260,8 @@
     }
 
     function renderContent(text) {
-      if (!text || !text.trim()) { showPlaceholder('Cell is empty.'); return; }
+      // Empty or tag-only comments (e.g. '<p><br></p>') show the Empty Message
+      if (!text || !String(text).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()) { showPlaceholder(emptyMessage()); return; }
       try {
         var trimmed = text.trim();
         if (trimmed.startsWith('<')) {
