@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Title Page Redirect</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/@sigmacomputing/plugin@1.2.0/dist/umd/sigmacomputing-plugin.umd.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; font: 11px sans-serif; color: #999; }
+</style>
+</head>
+<body>
+<div id="status"></div>
+<script>
+// Place on EVERY page, including the title page (check "This is the title page" there).
+// While a page is open, the plugin writes Date.now() into a hidden text control every
+// few seconds (heartbeat). When a page loads, a fresh heartbeat means the user navigated
+// inside the workbook; a stale/missing one means they opened a URL (bookmark, shared or
+// copied link - even one carrying control values), so we fire the redirect action.
+const { client } = SigmaPlugin;
+
+const HEARTBEAT_MS = 3000;
+
+client.config.configureEditorPanel([
+  { name: 'enabled', type: 'checkbox', label: 'Enable redirect' },
+  { name: 'isTitle', type: 'checkbox', label: 'This is the title page (heartbeat only)' },
+  { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
+  { name: 'onRedirect', type: 'action-trigger', label: 'Redirect action (Navigate to Title page)' },
+  { name: 'maxAgeSec', type: 'text', label: 'Max token age in seconds (default 20)', placeholder: '20' },
+  { name: 'showStatus', type: 'checkbox', label: 'Show debug status' }
+]);
+
+let config = {};
+let decided = false;   // true once this page view has been validated
+let heartbeat = null;
+let checkTimer = null;
+
+function unwrap(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'object') {
+    if (v.value !== undefined) return v.value;
+    if (v.defaultValue && v.defaultValue.value !== undefined) return v.defaultValue.value;
+    return null;
+  }
+  return v;
+}
+
+function status(msg) {
+  document.getElementById('status').textContent = config.showStatus ? msg : '';
+}
+
+function maxAgeMs() {
+  const n = parseFloat(config.maxAgeSec);
+  return (isFinite(n) && n > 0 ? n : 20) * 1000;
+}
+
+function tokenAge() {
+  if (!config.guard) return Infinity;
+  const t = parseInt(unwrap(client.config.getVariable(config.guard)), 10);
+  if (!isFinite(t)) return Infinity;
+  const age = Date.now() - t;
+  return age < -5000 ? Infinity : age; // future-dated token = forged/invalid
+}
+
+function beat() {
+  if (!config.guard) return;
+  try { client.config.setVariable(config.guard, String(Date.now())); } catch (e) { console.error('setVariable failed', e); }
+}
+
+function startHeartbeat() {
+  if (heartbeat) return;
+  beat();
+  heartbeat = setInterval(beat, HEARTBEAT_MS);
+}
+
+function evaluate() {
+  if (!config.enabled || !config.guard) return status('idle');
+  if (decided) return;
+  if (config.isTitle) { decided = true; status('title page - heartbeat'); return startHeartbeat(); }
+  if (!config.onRedirect) return status('no redirect action set');
+
+  // Give the guard variable a moment to arrive after page load before judging it.
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(() => {
+    if (decided) return;
+    decided = true;
+    const age = tokenAge();
+    if (age <= maxAgeMs()) {
+      status('in-workbook navigation (token ' + Math.round(age / 1000) + 's) - no redirect');
+      startHeartbeat();
+    } else {
+      status('direct URL - redirecting');
+      try { client.config.triggerAction(config.onRedirect); } catch (e) { console.error('triggerAction failed', e); }
+    }
+  }, 500);
+}
+
+client.config.subscribe(cfg => {
+  config = cfg || {};
+  if (!config.enabled && heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+  evaluate();
+});
+</script>
+</body>
+</html>
