@@ -7,7 +7,7 @@
 <script src="https://unpkg.com/@sigmacomputing/plugin@1.2.0/dist/umd/sigmacomputing-plugin.umd.js"></script>
 <style>
   html, body { margin: 0; padding: 0; background: transparent; font: 11px sans-serif; color: #999; }
-  #title { font-weight: 600; color: #666; }
+  #title { font-weight: normal; }
 </style>
 </head>
 <body>
@@ -27,6 +27,9 @@ const HEARTBEAT_MS = 10000;
 
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
+  { name: 'titleSize', type: 'text', label: 'Title font size in px (default 11)', placeholder: '11' },
+  { name: 'titleColor', type: 'color', label: 'Title color (default light gray)' },
+  { name: 'titleBold', type: 'checkbox', label: 'Bold title' },
   { name: 'enabled', type: 'checkbox', label: 'Enable redirect' },
   { name: 'isTitle', type: 'checkbox', label: 'This is the title page (heartbeat only)' },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
@@ -52,6 +55,16 @@ function unwrap(v) {
 
 function status(msg) {
   document.getElementById('status').textContent = config.showStatus ? msg : '';
+}
+
+function renderTitle() {
+  const el = document.getElementById('title');
+  el.textContent = config.title || '';
+  const size = parseFloat(config.titleSize);
+  el.style.fontSize = isFinite(size) && size > 0 ? size + 'px' : '';
+  const c = config.titleColor;
+  el.style.color = (c && typeof c === 'object' ? c.val || c.value : c) || '';
+  el.style.fontWeight = config.titleBold ? '600' : 'normal';
 }
 
 function maxAgeMs() {
@@ -108,7 +121,7 @@ function evaluate() {
 
 client.config.subscribe(cfg => {
   config = cfg || {};
-  document.getElementById('title').textContent = config.title || '';
+  renderTitle();
   if (!config.enabled && heartbeat) { clearInterval(heartbeat); heartbeat = null; }
   evaluate();
 });
