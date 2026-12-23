@@ -19,14 +19,16 @@
 // copied link - even one carrying control values), so we fire the redirect action.
 const { client } = SigmaPlugin;
 
-const HEARTBEAT_MS = 3000;
+// Each control write makes Sigma save a new custom view (URL :customView= changes),
+// so keep the heartbeat slow.
+const HEARTBEAT_MS = 10000;
 
 client.config.configureEditorPanel([
   { name: 'enabled', type: 'checkbox', label: 'Enable redirect' },
   { name: 'isTitle', type: 'checkbox', label: 'This is the title page (heartbeat only)' },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
   { name: 'onRedirect', type: 'action-trigger', label: 'Redirect action (Navigate to Title page)' },
-  { name: 'maxAgeSec', type: 'text', label: 'Max token age in seconds (default 20)', placeholder: '20' },
+  { name: 'maxAgeSec', type: 'text', label: 'Max token age in seconds (default 30)', placeholder: '30' },
   { name: 'showStatus', type: 'checkbox', label: 'Show debug status' }
 ]);
 
@@ -51,7 +53,7 @@ function status(msg) {
 
 function maxAgeMs() {
   const n = parseFloat(config.maxAgeSec);
-  return (isFinite(n) && n > 0 ? n : 20) * 1000;
+  return (isFinite(n) && n > 0 ? n : 30) * 1000;
 }
 
 function tokenAge() {
@@ -72,6 +74,12 @@ function startHeartbeat() {
   beat();
   heartbeat = setInterval(beat, HEARTBEAT_MS);
 }
+
+// Browsers throttle timers in background tabs; refresh the token as soon as the
+// tab is visible again so a quick click after returning isn't seen as stale.
+document.addEventListener('visibilitychange', () => {
+  if (heartbeat && document.visibilityState === 'visible') beat();
+});
 
 function evaluate() {
   if (!config.enabled || !config.guard) return status('idle');
