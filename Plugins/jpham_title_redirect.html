@@ -7,7 +7,8 @@
 <script src="https://unpkg.com/@sigmacomputing/plugin@1.2.0/dist/umd/sigmacomputing-plugin.umd.js"></script>
 <style>
   html, body { margin: 0; padding: 0; background: transparent; font: 11px sans-serif; color: #999; }
-  #title { font-weight: normal; }
+  #title { font-weight: 400 !important; color: #999; }
+  #title.bold { font-weight: 600 !important; }
 </style>
 </head>
 <body>
@@ -53,7 +54,9 @@ function unwrap(v) {
   return v;
 }
 
+let lastStatus = '';
 function status(msg) {
+  lastStatus = msg;
   document.getElementById('status').textContent = config.showStatus ? msg : '';
 }
 
@@ -64,7 +67,7 @@ function renderTitle() {
   el.style.fontSize = isFinite(size) && size > 0 ? size + 'px' : '';
   const c = config.titleColor;
   el.style.color = (c && typeof c === 'object' ? c.val || c.value : c) || '';
-  el.style.fontWeight = config.titleBold ? '600' : 'normal';
+  el.classList.toggle('bold', !!config.titleBold);
 }
 
 function maxAgeMs() {
@@ -122,6 +125,7 @@ function evaluate() {
 client.config.subscribe(cfg => {
   config = cfg || {};
   renderTitle();
+  status(lastStatus);
   if (!config.enabled && heartbeat) { clearInterval(heartbeat); heartbeat = null; }
   evaluate();
 });
