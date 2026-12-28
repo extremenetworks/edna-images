@@ -31,7 +31,7 @@ client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
   { name: 'titleBold', type: 'checkbox', label: 'Bold title' },
   { name: 'enabled', type: 'checkbox', label: 'Enable redirect' },
-  { name: 'isTitle', type: 'checkbox', label: 'This is the title page (heartbeat only)' },
+  { name: 'isTitle', type: 'checkbox', label: 'Heartbeat only - never redirect this page (title page and other open pages)' },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
   { name: 'onRedirect', type: 'action-trigger', label: 'Redirect action (Navigate to Title page)' },
   { name: 'maxAgeSec', type: 'text', label: 'Max token age in seconds (default 30)', placeholder: '30' },
@@ -98,7 +98,7 @@ document.addEventListener('visibilitychange', () => {
 function evaluate() {
   if (!config.enabled || !config.guard) return status('idle');
   if (decided) return;
-  if (config.isTitle) { decided = true; status('title page - heartbeat'); return startHeartbeat(); }
+  if (config.isTitle) { decided = true; status('heartbeat only - no redirect on this page'); return startHeartbeat(); }
   if (!config.onRedirect) return status('no redirect action set');
 
   // The guard value can reach a freshly loaded plugin late, so keep checking: stay as
