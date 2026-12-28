@@ -25,6 +25,7 @@ const { client } = SigmaPlugin;
 // Each control write makes Sigma save a new custom view (URL :customView= changes),
 // so keep the heartbeat slow.
 const HEARTBEAT_MS = 10000;
+const CHECK_WINDOW_MS = 3000; // how long a new page waits for a fresh token before redirecting
 
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
@@ -100,20 +101,26 @@ function evaluate() {
   if (config.isTitle) { decided = true; status('title page - heartbeat'); return startHeartbeat(); }
   if (!config.onRedirect) return status('no redirect action set');
 
-  // Give the guard variable a moment to arrive after page load before judging it.
-  clearTimeout(checkTimer);
-  checkTimer = setTimeout(() => {
-    if (decided) return;
-    decided = true;
+  // The guard value can reach a freshly loaded plugin late, so keep checking: stay as
+  // soon as a fresh token shows up, redirect only if it's still stale at the deadline.
+  if (checkTimer) return;
+  const deadline = Date.now() + CHECK_WINDOW_MS;
+  status('checking...');
+  checkTimer = setInterval(() => {
+    if (decided) { clearInterval(checkTimer); return; }
     const age = tokenAge();
     if (age <= maxAgeMs()) {
+      decided = true;
+      clearInterval(checkTimer);
       status('in-workbook navigation (token ' + Math.round(age / 1000) + 's) - no redirect');
       startHeartbeat();
-    } else {
-      status('direct URL - redirecting');
+    } else if (Date.now() >= deadline) {
+      decided = true;
+      clearInterval(checkTimer);
+      status('direct URL - redirecting (token ' + (isFinite(age) ? Math.round(age / 1000) + 's old' : 'empty') + ')');
       try { client.config.triggerAction(config.onRedirect); } catch (e) { console.error('triggerAction failed', e); }
     }
-  }, 500);
+  }, 250);
 }
 
 client.config.subscribe(cfg => {
