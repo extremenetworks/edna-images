@@ -27,10 +27,14 @@ const { client } = SigmaPlugin;
 const HEARTBEAT_MS = 10000;
 const CHECK_WINDOW_MS = 3000; // how long a new page waits for a fresh token before redirecting
 
+const MODE_OFF = 'Off';
+const MODE_OPEN = 'Title page / open page (never redirect)';
+const MODE_REDIRECT = 'Redirect direct links to title page';
+
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
   { name: 'titleBold', type: 'checkbox', label: 'Bold title' },
-  { name: 'mode', type: 'dropdown', label: 'Mode', values: ['Off', 'Heartbeat only', 'Redirect'] },
+  { name: 'mode', type: 'dropdown', label: 'Mode', values: [MODE_OFF, MODE_OPEN, MODE_REDIRECT] },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
   { name: 'onRedirect', type: 'action-trigger', label: 'Redirect action (Navigate to Title page)' },
   { name: 'maxAgeSec', type: 'text', label: 'Max token age in seconds (default 30)', placeholder: '30' },
@@ -96,7 +100,10 @@ document.addEventListener('visibilitychange', () => {
 
 // Mode dropdown; plugins configured before it existed fall back to the old checkboxes.
 function mode() {
-  if (config.mode) return config.mode;
+  const m = config.mode;
+  if (m === MODE_OFF) return 'Off';
+  if (m === MODE_OPEN || m === 'Heartbeat only') return 'Heartbeat only';
+  if (m === MODE_REDIRECT || m === 'Redirect') return 'Redirect';
   if (!config.enabled) return 'Off';
   return config.isTitle ? 'Heartbeat only' : 'Redirect';
 }
