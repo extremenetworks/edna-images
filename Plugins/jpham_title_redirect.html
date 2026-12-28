@@ -30,8 +30,7 @@ const CHECK_WINDOW_MS = 3000; // how long a new page waits for a fresh token bef
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
   { name: 'titleBold', type: 'checkbox', label: 'Bold title' },
-  { name: 'enabled', type: 'checkbox', label: 'Enable redirect' },
-  { name: 'isTitle', type: 'checkbox', label: 'Heartbeat only - never redirect this page (title page and other open pages)' },
+  { name: 'mode', type: 'dropdown', label: 'Mode', values: ['Off', 'Heartbeat only', 'Redirect'] },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
   { name: 'onRedirect', type: 'action-trigger', label: 'Redirect action (Navigate to Title page)' },
   { name: 'maxAgeSec', type: 'text', label: 'Max token age in seconds (default 30)', placeholder: '30' },
@@ -95,10 +94,18 @@ document.addEventListener('visibilitychange', () => {
   if (heartbeat && document.visibilityState === 'visible') beat();
 });
 
+// Mode dropdown; plugins configured before it existed fall back to the old checkboxes.
+function mode() {
+  if (config.mode) return config.mode;
+  if (!config.enabled) return 'Off';
+  return config.isTitle ? 'Heartbeat only' : 'Redirect';
+}
+
 function evaluate() {
-  if (!config.enabled || !config.guard) return status('idle');
+  const m = mode();
+  if (m === 'Off' || !config.guard) return status('idle');
   if (decided) return;
-  if (config.isTitle) { decided = true; status('heartbeat only - no redirect on this page'); return startHeartbeat(); }
+  if (m === 'Heartbeat only') { decided = true; status('heartbeat only - no redirect on this page'); return startHeartbeat(); }
   if (!config.onRedirect) return status('no redirect action set');
 
   // The guard value can reach a freshly loaded plugin late, so keep checking: stay as
@@ -127,7 +134,7 @@ client.config.subscribe(cfg => {
   config = cfg || {};
   renderTitle();
   status(lastStatus);
-  if (!config.enabled && heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+  if (mode() === 'Off' && heartbeat) { clearInterval(heartbeat); heartbeat = null; }
   evaluate();
 });
 </script>
