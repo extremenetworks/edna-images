@@ -7,7 +7,8 @@
 <script src="https://unpkg.com/@sigmacomputing/plugin@1.2.0/dist/umd/sigmacomputing-plugin.umd.js"></script>
 <style>
   html, body { margin: 0; padding: 0; background: transparent; font: 11px sans-serif; color: #999; }
-  #title { font-weight: 400 !important; color: #999; }
+  #title { font-weight: 400 !important; color: #999; display: flex; align-items: center; gap: 4px; }
+  #title svg { width: 1.2em; height: 1.2em; flex: none; }
   #title.bold { font-weight: 600 !important; }
 </style>
 </head>
@@ -31,9 +32,20 @@ const MODE_OFF = 'Off';
 const MODE_OPEN = 'Title page or non redirect page';
 const MODE_REDIRECT = 'Redirect this page';
 
+// Simple line icons drawn in the title color (24x24 viewBox path data).
+const ICONS = {
+  Home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  Lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  Link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  Arrow: '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
+  Star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+  Info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/>'
+};
+
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
   { name: 'titleAlign', type: 'radio', label: 'Title alignment', values: ['Left', 'Center', 'Right'], singleLine: true },
+  { name: 'titleIcon', type: 'dropdown', label: 'Title icon', values: ['None'].concat(Object.keys(ICONS)) },
   { name: 'titleBold', type: 'checkbox', label: 'Bold title' },
   { name: 'mode', type: 'dropdown', label: 'Mode', values: [MODE_OFF, MODE_OPEN, MODE_REDIRECT] },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
@@ -65,8 +77,13 @@ function status(msg) {
 
 function renderTitle() {
   const el = document.getElementById('title');
-  el.textContent = config.title || '';
-  el.style.textAlign = (config.titleAlign || 'Left').toLowerCase();
+  const icon = ICONS[config.titleIcon];
+  el.innerHTML = icon && config.title
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg>'
+    : '';
+  el.appendChild(document.createTextNode(config.title || ''));
+  const align = (config.titleAlign || 'Left').toLowerCase();
+  el.style.justifyContent = align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start';
   el.classList.toggle('bold', !!config.titleBold);
 }
 
