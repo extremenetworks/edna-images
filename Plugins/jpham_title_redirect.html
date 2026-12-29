@@ -44,9 +44,9 @@ const ICONS = {
 
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
-  { name: 'titleAlign', type: 'radio', label: 'Title alignment', values: ['Left', 'Center', 'Right'], singleLine: true },
-  { name: 'titleSize', type: 'dropdown', label: 'Title font size (px, default 11)', values: ['9', '10', '11', '12', '14', '16', '18', '20', '24'] },
   { name: 'titleIcon', type: 'dropdown', label: 'Title icon', values: ['None'].concat(Object.keys(ICONS)) },
+  { name: 'titleAlign', type: 'radio', label: 'Title alignment', values: ['Left', 'Center', 'Right'], singleLine: true },
+  { name: 'titleSize', type: 'dropdown', label: 'Title font size (px, default 9)', values: ['9', '10', '11', '12', '14', '16', '18', '20', '24'] },
   { name: 'titleBold', type: 'checkbox', label: 'Bold title' },
   { name: 'mode', type: 'dropdown', label: 'Mode', values: [MODE_OFF, MODE_OPEN, MODE_REDIRECT] },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
@@ -85,7 +85,7 @@ function renderTitle() {
   el.appendChild(document.createTextNode(config.title || ''));
   const align = (config.titleAlign || 'Left').toLowerCase();
   el.style.justifyContent = align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start';
-  el.style.fontSize = (parseFloat(config.titleSize) || 11) + 'px';
+  el.style.fontSize = (parseFloat(config.titleSize) || 9) + 'px';
   el.classList.toggle('bold', !!config.titleBold);
 }
 
