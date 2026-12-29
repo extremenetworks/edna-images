@@ -28,8 +28,8 @@ const HEARTBEAT_MS = 10000;
 const CHECK_WINDOW_MS = 3000; // how long a new page waits for a fresh token before redirecting
 
 const MODE_OFF = 'Off';
-const MODE_OPEN = 'Title page / open page (never redirect)';
-const MODE_REDIRECT = 'Redirect direct links to title page';
+const MODE_OPEN = 'Title page or non redirect page';
+const MODE_REDIRECT = 'Redirect this page';
 
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
@@ -102,8 +102,9 @@ document.addEventListener('visibilitychange', () => {
 function mode() {
   const m = config.mode;
   if (m === MODE_OFF) return 'Off';
-  if (m === MODE_OPEN || m === 'Heartbeat only') return 'Heartbeat only';
-  if (m === MODE_REDIRECT || m === 'Redirect') return 'Redirect';
+  // Earlier label values are still accepted so existing configs keep working.
+  if (m === MODE_OPEN || m === 'Heartbeat only' || m === 'Title page / open page (never redirect)') return 'Heartbeat only';
+  if (m === MODE_REDIRECT || m === 'Redirect' || m === 'Redirect direct links to title page') return 'Redirect';
   if (!config.enabled) return 'Off';
   return config.isTitle ? 'Heartbeat only' : 'Redirect';
 }
