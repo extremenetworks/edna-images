@@ -79,7 +79,7 @@ function status(msg) {
 function renderTitle() {
   const el = document.getElementById('title');
   const icon = ICONS[config.titleIcon];
-  el.innerHTML = icon && config.title
+  el.innerHTML = icon
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg>'
     : '';
   el.appendChild(document.createTextNode(config.title || ''));
