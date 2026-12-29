@@ -33,6 +33,7 @@ const MODE_REDIRECT = 'Redirect this page';
 
 client.config.configureEditorPanel([
   { name: 'title', type: 'text', label: 'Title (shown on the element)', placeholder: 'e.g. Redirect - Sales page' },
+  { name: 'titleAlign', type: 'radio', label: 'Title alignment', values: ['Left', 'Center', 'Right'], singleLine: true },
   { name: 'titleBold', type: 'checkbox', label: 'Bold title' },
   { name: 'mode', type: 'dropdown', label: 'Mode', values: [MODE_OFF, MODE_OPEN, MODE_REDIRECT] },
   { name: 'guard', type: 'variable', allowedTypes: ['text'], label: 'Guard control (hidden text control)' },
@@ -65,6 +66,7 @@ function status(msg) {
 function renderTitle() {
   const el = document.getElementById('title');
   el.textContent = config.title || '';
+  el.style.textAlign = (config.titleAlign || 'Left').toLowerCase();
   el.classList.toggle('bold', !!config.titleBold);
 }
 
